@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TVA Identity Generator</title>
+<meta name="description" content="Personalize your Time Variance Authority identity card. Upload a photo, add your name and TVA number, preview both sides and download as PNG. Everything runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600&family=Barlow:wght@400;500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><span></span></div>
+    <div>
+      <p class="eyebrow">Time Variance Authority</p>
+      <h1>Identity Generator</h1>
+    </div>
+  </div>
+  <p class="header-note"><span class="dot"></span> Personnel registration terminal &middot; All processing stays on your device</p>
+</header>
+
+<main class="layout">
+  <!-- CONTROLS -->
+  <section class="panel controls" aria-label="Identity details">
+    <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+
+    <div id="localMode" class="notice" hidden>
+      <strong>Local file mode.</strong> Your browser blocks reading the card images straight from disk.
+      Select both template files to continue (they never leave your device).
+      <label class="btn ghost small" for="tplInput">Select template PNGs</label>
+      <input id="tplInput" type="file" accept="image/png" multiple hidden>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">01</span><h2>Photograph</h2></div>
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload photograph">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V5m0 0l-4 4m4-4l4 4M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2"/></svg>
+        <span class="dz-title">Drop a photo or click to upload</span>
+        <span class="dz-sub">JPG, PNG or WebP &middot; stays in your browser</span>
+        <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
+      </div>
+      <p id="photoStatus" class="status" role="status" aria-live="polite"></p>
+
+      <div id="cropTools" class="crop-tools" hidden>
+        <label class="field-label" for="zoom">Zoom <output id="zoomOut">100%</output></label>
+        <input id="zoom" type="range" min="100" max="500" step="1" value="100">
+        <p class="hint">Drag the photo on the card to reposition. Scroll or pinch to zoom.</p>
+        <div class="row">
+          <button id="resetCrop" class="btn ghost small" type="button">Reset crop</button>
+          <button id="removePhoto" class="btn ghost small" type="button">Remove photo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">02</span><h2>Name</h2></div>
+      <label class="field-label" for="nameInput">Full name <span class="count"><span id="nameCount">0</span>/32</span></label>
+      <input id="nameInput" class="text-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="e.g. Loki Laufeyson">
+      <div class="seg" role="radiogroup" aria-label="Name placement">
+        <button type="button" role="radio" aria-checked="true" data-layout="plates" class="on">Plates</button>
+        <button type="button" role="radio" aria-checked="false" data-layout="strip">Slim strip</button>
+      </div>
+      <p class="hint">Plates places first and last name on the two panels beneath the photo. Slim strip runs the name in the dark band under the photo.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">03</span><h2>TVA number</h2></div>
+      <label class="field-label" for="numInput">Identification number</label>
+      <input id="numInput" class="text-input mono" type="text" maxlength="24" autocomplete="off" spellcheck="false" inputmode="text" placeholder="414-620701-401220">
+      <div class="row">
+        <button id="randNum" class="btn ghost small" type="button">Generate</button>
+        <button id="origNum" class="btn ghost small" type="button">Restore original</button>
+      </div>
+      <p class="hint">Letters, digits and dashes. The number is fitted into the existing strip automatically.</p>
+    </div>
+
+    <div class="step">
+      <div class="step-head"><span class="step-no">04</span><h2>Export</h2></div>
+      <div class="export-grid">
+        <button id="dlFront" class="btn" type="button">Download Front PNG</button>
+        <button id="dlBack" class="btn" type="button">Download Back PNG</button>
+        <button id="dlBoth" class="btn primary" type="button">Download Both Cards</button>
+      </div>
+      <p class="hint">Exports at full template resolution (3030 &times; 4800) with transparent corners. &ldquo;Both&rdquo; downloads one ZIP with the two PNGs.</p>
+      <p id="exportStatus" class="status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- PREVIEW -->
+  <section class="preview" aria-label="Live preview">
+    <figure class="card-wrap">
+      <figcaption><span>Front</span><span class="live"><i></i>Live</span></figcaption>
+      <div class="card-stage" id="frontStage">
+        <canvas id="frontCanvas" aria-label="Front of identity card"></canvas>
+        <div id="photoHit" class="photo-hit" tabindex="0" aria-label="Photograph area. Drag to reposition, scroll to zoom"><span class="photo-hint">Drag &middot; scroll to zoom</span></div>
+        <div id="loading" class="loading">Loading templates&hellip;</div>
+      </div>
+    </figure>
+    <figure class="card-wrap">
+      <figcaption><span>Back</span><span class="live"><i></i>Original</span></figcaption>
+      <div class="card-stage"><canvas id="backCanvas" aria-label="Back of identity card"></canvas></div>
+    </figure>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Unofficial fan tool &middot; Not affiliated with Marvel or Disney &middot; No uploads, no tracking, no account.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
